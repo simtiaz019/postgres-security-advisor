@@ -6,12 +6,12 @@
   },
   "databases": {
     "datalake": {
-      "host": "161.248.246.182",
+      "host": "IP or HOST name",
       "port": 5432,
-      "database": "geo_data_db",
+      "database": "DB NAME",
       "schema": "public",
-      "username": "dba_shariar_2025020",
-      "password": "Zbang@987_big#"
+      "username": "username",
+      "password": "password"
     },
     "appsdb": {
       "host": "172.23.4.20",
@@ -19,7 +19,7 @@
       "database": "postgres",
       "schema": "public",
       "username": "postgres",
-      "password": "Tiger#4321"
+      "password": "password"
     }
   }
 }
