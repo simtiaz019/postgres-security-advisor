@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PostgreSQL Security Advisor Report</title>
+    <style>
+        :root {
+            --bg: #f5f7fb;
+            --panel: #ffffff;
+            --text: #132238;
+            --muted: #58708a;
+            --border: #d8e1eb;
+            --critical: #8f1f1f;
+            --high: #b44a12;
+            --medium: #a27600;
+            --low: #21618c;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background: linear-gradient(180deg, #eef4fa 0%, var(--bg) 35%, #eef2f7 100%);
+            color: var(--text);
+        }
+        .container { width: min(1200px, calc(100% - 32px)); margin: 24px auto 48px; }
+        .hero {
+            background: radial-gradient(circle at top right, #e2f0fb, #ffffff 55%);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 18px 45px rgba(19, 34, 56, 0.08);
+        }
+        h1, h2, h3, h4 { margin-top: 0; }
+        .hero-grid, .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+        }
+        .hero-card, .summary-card, .panel, .finding-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+        .hero-card, .summary-card, .panel, .finding-card { padding: 16px; }
+        .meta, .summary-label, .label { color: var(--muted); font-size: 0.92rem; }
+        .value { font-size: 1.05rem; font-weight: 600; margin-top: 6px; word-break: break-word; }
+        .summary-value { font-size: 2rem; font-weight: 700; margin-top: 10px; }
+        .summary-card.critical { border-left: 8px solid var(--critical); }
+        .summary-card.high { border-left: 8px solid var(--high); }
+        .summary-card.medium { border-left: 8px solid var(--medium); }
+        .summary-card.low { border-left: 8px solid var(--low); }
+        .section { margin-top: 24px; }
+        .finding-list { display: grid; gap: 18px; }
+        .finding-card { box-shadow: 0 10px 28px rgba(19, 34, 56, 0.06); }
+        .finding-header { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }
+        .badge {
+            display: inline-block;
+            min-width: 96px;
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 8px 10px;
+            border-radius: 999px;
+            color: #fff;
+        }
+        .badge.critical { background: var(--critical); }
+        .badge.high { background: var(--high); }
+        .badge.medium { background: var(--medium); }
+        .badge.low { background: var(--low); }
+        .block {
+            background: #f8fbfe;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-top: 14px;
+        }
+        ul { margin: 8px 0 0 20px; padding: 0; }
+        pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: #0e1f30;
+            color: #f1f6fb;
+            padding: 14px;
+            border-radius: 12px;
+            overflow-x: auto;
+            margin: 8px 0 0;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        @media (max-width: 720px) {
+            .container { width: min(100% - 20px, 1200px); margin-top: 12px; }
+            .hero { padding: 20px; }
+            .finding-header { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <section class="hero">
+            <h1>PostgreSQL Security Advisor Report</h1>
+            <p>This report highlights practical security gaps found in the target database and recommends the patch or configuration change that addresses each issue.</p>
+            <div class="hero-grid">
+                <div class="hero-card"><div class="label">Database</div><div class="value">postgres</div></div>
+                <div class="hero-card"><div class="label">Current User</div><div class="value">postgres</div></div>
+                <div class="hero-card"><div class="label">Server Version</div><div class="value">17.6</div></div>
+                <div class="hero-card"><div class="label">Generated At</div><div class="value">2026-04-06T13:45:54</div></div>
+                <div class="hero-card"><div class="label">Connection Source</div><div class="value">config:appsdb</div></div>
+                <div class="hero-card"><div class="label">HBA File</div><div class="value">/data/pgsql/17/data/pg_hba.conf</div></div>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>Severity Summary</h2>
+            <div class="summary-grid">
+                
+            <div class="summary-card critical">
+                <div class="summary-label">Critical</div>
+                <div class="summary-value">2</div>
+            </div>
+            
+            <div class="summary-card high">
+                <div class="summary-label">High</div>
+                <div class="summary-value">3</div>
+            </div>
+            
+            <div class="summary-card medium">
+                <div class="summary-label">Medium</div>
+                <div class="summary-value">3</div>
+            </div>
+            
+            <div class="summary-card low">
+                <div class="summary-label">Low</div>
+                <div class="summary-value">1</div>
+            </div>
+            
+        <div class="summary-card low">
+            <div class="summary-label">Major CVEs</div>
+            <div class="summary-value">0</div>
+        </div>
+        
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>Findings</h2>
+            <div class="finding-list">
+                
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge critical">CRITICAL</span>
+                    <div>
+                        <h3>SSL is disabled for PostgreSQL connections</h3>
+                        <p class="meta">transport | ssl_disabled</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> Connections can be exposed to interception or credential theft when transport encryption is disabled.</p>
+                <p><strong>Patch Benefit:</strong> Enabling SSL protects credentials and query traffic from passive network monitoring and man-in-the-middle attacks.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>ssl = off</li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>ALTER SYSTEM SET ssl = &#x27;on&#x27;;
+-- Configure ssl_cert_file, ssl_key_file and trusted CA files as required by your environment.
+-- Restart PostgreSQL after certificate deployment.</pre>
+                </div>
+            </section>
+            
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge critical">CRITICAL</span>
+                    <div>
+                        <h3>Sensitive built-in PostgreSQL roles are granted to login roles</h3>
+                        <p class="meta">privileges | default_role_memberships</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> Some PostgreSQL predefined roles grant broad data access or server-level capabilities and should be assigned sparingly.</p>
+                <p><strong>Patch Benefit:</strong> Reviewing and revoking broad predefined role memberships restores least-privilege access.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>dba_admin_role -&gt; pg_execute_server_program: Allows launching server-side programs from SQL, which is close to shell access on the database host.</li><li>dba_admin_role -&gt; pg_monitor: Broad monitoring access may expose internal metadata and operational details.</li><li>dba_monitoring_role -&gt; pg_monitor: Broad monitoring access may expose internal metadata and operational details.</li><li>pgpool -&gt; pg_monitor: Broad monitoring access may expose internal metadata and operational details.</li><li>postgres_monitor -&gt; pg_monitor: Broad monitoring access may expose internal metadata and operational details.</li><li>user_pmm -&gt; pg_monitor: Broad monitoring access may expose internal metadata and operational details.</li><li>bi_reporting -&gt; pg_read_all_data: Grants blanket read access across application data.</li><li>bi_role -&gt; pg_read_all_data: Grants blanket read access across application data.</li><li>dba_admin_role -&gt; pg_read_all_data: Grants blanket read access across application data.</li><li>dba_monitoring_role -&gt; pg_read_all_data: Grants blanket read access across application data.</li><li>dump_backups -&gt; pg_read_all_data: Grants blanket read access across application data.</li><li>postgres_monitor -&gt; pg_read_all_data: Grants blanket read access across application data.</li><li>dba_admin_role -&gt; pg_read_server_files: Allows reading files from the database host filesystem.</li><li>dba_admin_role -&gt; pg_signal_backend: Allows terminating or cancelling other sessions.</li><li>dba_monitoring_role -&gt; pg_signal_backend: Allows terminating or cancelling other sessions.</li><li>dba_admin_role -&gt; pg_write_all_data: Grants blanket write access across application data.</li><li>dba_admin_role -&gt; pg_write_server_files: Allows writing files on the database host filesystem.</li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>REVOKE &quot;pg_execute_server_program&quot; FROM &quot;dba_admin_role&quot;;
+REVOKE &quot;pg_monitor&quot; FROM &quot;dba_admin_role&quot;;
+REVOKE &quot;pg_monitor&quot; FROM &quot;dba_monitoring_role&quot;;
+REVOKE &quot;pg_monitor&quot; FROM &quot;pgpool&quot;;
+REVOKE &quot;pg_monitor&quot; FROM &quot;postgres_monitor&quot;;
+REVOKE &quot;pg_monitor&quot; FROM &quot;user_pmm&quot;;
+REVOKE &quot;pg_read_all_data&quot; FROM &quot;bi_reporting&quot;;
+REVOKE &quot;pg_read_all_data&quot; FROM &quot;bi_role&quot;;
+REVOKE &quot;pg_read_all_data&quot; FROM &quot;dba_admin_role&quot;;
+REVOKE &quot;pg_read_all_data&quot; FROM &quot;dba_monitoring_role&quot;;
+REVOKE &quot;pg_read_all_data&quot; FROM &quot;dump_backups&quot;;
+REVOKE &quot;pg_read_all_data&quot; FROM &quot;postgres_monitor&quot;;
+REVOKE &quot;pg_read_server_files&quot; FROM &quot;dba_admin_role&quot;;
+REVOKE &quot;pg_signal_backend&quot; FROM &quot;dba_admin_role&quot;;
+REVOKE &quot;pg_signal_backend&quot; FROM &quot;dba_monitoring_role&quot;;
+REVOKE &quot;pg_write_all_data&quot; FROM &quot;dba_admin_role&quot;;
+REVOKE &quot;pg_write_server_files&quot; FROM &quot;dba_admin_role&quot;;</pre>
+                </div>
+            </section>
+            
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge high">HIGH</span>
+                    <div>
+                        <h3>Multiple login-enabled superuser accounts detected</h3>
+                        <p class="meta">privileges | superuser_accounts</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> Login roles with SUPERUSER bypass nearly all database access controls and magnify credential compromise impact.</p>
+                <p><strong>Patch Benefit:</strong> Reducing superuser exposure limits lateral movement and lowers the blast radius of stolen credentials.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>postgres (createdb=True, createrole=True, replication=True)</li><li>repmgr (createdb=True, createrole=True, replication=False)</li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>ALTER ROLE &quot;repmgr&quot; NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;</pre>
+                </div>
+            </section>
+            
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge high">HIGH</span>
+                    <div>
+                        <h3>PUBLIC has direct table privileges</h3>
+                        <p class="meta">privileges | public_table_grants</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> Table privileges granted to PUBLIC expose application data to every login role in the cluster.</p>
+                <p><strong>Patch Benefit:</strong> Revoking PUBLIC table privileges reduces unintended data access and enforces role-specific authorization.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>public.pg_stat_monitor: PUBLIC privileges = SELECT</li><li>public.pg_stat_statements: PUBLIC privileges = SELECT</li><li>public.pg_stat_statements_info: PUBLIC privileges = SELECT</li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>REVOKE ALL ON TABLE &quot;public&quot;.&quot;pg_stat_monitor&quot; FROM PUBLIC;
+REVOKE ALL ON TABLE &quot;public&quot;.&quot;pg_stat_statements&quot; FROM PUBLIC;
+REVOKE ALL ON TABLE &quot;public&quot;.&quot;pg_stat_statements_info&quot; FROM PUBLIC;</pre>
+                </div>
+            </section>
+            
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge high">HIGH</span>
+                    <div>
+                        <h3>SECURITY DEFINER functions do not pin a safe search_path</h3>
+                        <p class="meta">code_execution | security_definer_search_path</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> SECURITY DEFINER functions that rely on an uncontrolled search_path can execute attacker-supplied objects with the function owner&#x27;s privileges.</p>
+                <p><strong>Patch Benefit:</strong> Setting an explicit trusted search_path prevents function hijacking through object shadowing.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>public.dblink_connect_u(text) owned by postgres</li><li>public.dblink_connect_u(text, text) owned by postgres</li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>ALTER FUNCTION &quot;public&quot;.&quot;dblink_connect_u&quot;(text) SET search_path = pg_catalog, &quot;public&quot;;
+ALTER FUNCTION &quot;public&quot;.&quot;dblink_connect_u&quot;(text, text) SET search_path = pg_catalog, &quot;public&quot;;</pre>
+                </div>
+            </section>
+            
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge medium">MEDIUM</span>
+                    <div>
+                        <h3>Login-enabled replication roles exist</h3>
+                        <p class="meta">privileges | replication_roles</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> Replication roles can access WAL streaming and should remain tightly restricted to dedicated infrastructure identities.</p>
+                <p><strong>Patch Benefit:</strong> Reducing or isolating replication roles limits exposure of replication channels and backup data flows.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>bi_superset</li><li>dump_backups</li><li>postgres</li><li>postgres_monitor</li><li>streaming_barman</li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>ALTER ROLE &quot;bi_superset&quot; NOREPLICATION;
+ALTER ROLE &quot;dump_backups&quot; NOREPLICATION;
+ALTER ROLE &quot;postgres&quot; NOREPLICATION;
+ALTER ROLE &quot;postgres_monitor&quot; NOREPLICATION;
+ALTER ROLE &quot;streaming_barman&quot; NOREPLICATION;
+-- If replication is required, keep a dedicated role and restrict its pg_hba.conf source addresses.</pre>
+                </div>
+            </section>
+            
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge medium">MEDIUM</span>
+                    <div>
+                        <h3>Risky extensions are installed</h3>
+                        <p class="meta">surface_area | risky_extensions</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> Some installed extensions expand database capabilities in ways that can increase the attack surface or bypass normal controls.</p>
+                <p><strong>Patch Benefit:</strong> Removing unused high-risk extensions reduces exposed functionality and narrows privileged execution paths.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>public.dblink 1.2: Allows ad-hoc outbound connections that can bypass application-level access controls.</li><li>public.postgres_fdw 1.1: Introduces cross-database trust paths that should be tightly controlled.</li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>-- Drop only after confirming dependency impact.
+DROP EXTENSION IF EXISTS &quot;dblink&quot; CASCADE;
+-- Drop only after confirming dependency impact.
+DROP EXTENSION IF EXISTS &quot;postgres_fdw&quot; CASCADE;</pre>
+                </div>
+            </section>
+            
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge medium">MEDIUM</span>
+                    <div>
+                        <h3>pgaudit is not fully enabled</h3>
+                        <p class="meta">audit | audit_extension</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> Without pgaudit, privileged changes and statement-level auditing are harder to trace consistently.</p>
+                <p><strong>Patch Benefit:</strong> Enabling pgaudit improves visibility into sensitive SQL activity and supports forensic review.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>shared_preload_libraries = pg_stat_statements,repmgr,passwordcheck_cracklib,passwordcheck,pg_stat_monitor,pgaudit</li><li>pgaudit extension installed = False</li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>ALTER SYSTEM SET shared_preload_libraries = &#x27;pg_stat_statements,repmgr,passwordcheck_cracklib,passwordcheck,pg_stat_monitor,pgaudit&#x27;;
+-- Restart PostgreSQL after changing shared_preload_libraries.
+CREATE EXTENSION IF NOT EXISTS pgaudit;</pre>
+                </div>
+            </section>
+            
+            <section class="finding-card">
+                <div class="finding-header">
+                    <span class="badge low">LOW</span>
+                    <div>
+                        <h3>Connection-level audit logging is incomplete</h3>
+                        <p class="meta">audit | connection_audit</p>
+                    </div>
+                </div>
+                <p><strong>Issue:</strong> Connection and disconnection events are useful for tracing account usage and incident timelines.</p>
+                <p><strong>Patch Benefit:</strong> Turning on connection lifecycle logs improves accountability and helps reconstruct suspicious access patterns.</p>
+                <div class="block">
+                    <h4>Evidence</h4>
+                    <ul><li>log_connections = off</li><li>log_disconnections = off</li><li>log_line_prefix = time=%m user=%u db=%d [%p] app=%a host=%r sid=%c sess=%s sesstrt=%s </li></ul>
+                </div>
+                <div class="block">
+                    <h4>Recommended Patch</h4>
+                    <pre>ALTER SYSTEM SET log_connections = &#x27;on&#x27;;
+ALTER SYSTEM SET log_disconnections = &#x27;on&#x27;;
+SELECT pg_reload_conf();</pre>
+                </div>
+            </section>
+            
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>Official PostgreSQL Vulnerabilities For The Detected Version</h2>
+            <div class="finding-list">
+                <div class="panel"><p>No currently published PostgreSQL branch vulnerabilities were matched to the detected version, or the online check was unavailable.</p></div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="panel">
+                <h2>Checks Without Findings</h2>
+                <ul><li>password_encryption</li><li>pg_hba</li><li>public_database_create</li></ul>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="panel">
+                <h2>Skipped Checks</h2>
+                <table>
+                    <thead>
+                        <tr><th>Check</th><th>Reason</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>public_schema</td><td>relation &quot;information_schema.role_schema_grants&quot; does not exist
+LINE 3:         from information_schema.role_schema_grants
+                     ^
+</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2026-2006/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2026-2005/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2026-2004/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2026-2003/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2025-12818/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2025-12817/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2025-8715/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2025-8714/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2025-8713/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2025-4207/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2025-1094/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2024-10979/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2024-10978/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2024-10977/</td><td>Could not parse CVE detail page.</td></tr><tr><td>https://www.postgresql.org/support/security/CVE-2024-10976/</td><td>Could not parse CVE detail page.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

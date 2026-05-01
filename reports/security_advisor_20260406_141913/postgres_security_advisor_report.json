@@ -1,0 +1,274 @@
+{
+  "context": {
+    "report_generated_at": "2026-04-06T14:18:53",
+    "connection_source": "config:appsdb",
+    "database": "postgres",
+    "current_user": "postgres",
+    "server_version": "17.6",
+    "server_version_num": "170006",
+    "password_encryption": "scram-sha-256",
+    "ssl": "off",
+    "ssl_min_protocol_version": "TLSv1.2",
+    "shared_preload_libraries": "pg_stat_statements,repmgr,passwordcheck_cracklib,passwordcheck,pg_stat_monitor,pgaudit",
+    "log_connections": "off",
+    "log_disconnections": "off",
+    "log_line_prefix": "time=%m user=%u db=%d [%p] app=%a host=%r sid=%c sess=%s sesstrt=%s ",
+    "data_directory": "/data/pgsql/17/data",
+    "hba_file": "/data/pgsql/17/data/pg_hba.conf"
+  },
+  "findings": [
+    {
+      "check_id": "ssl_disabled",
+      "severity": "critical",
+      "category": "transport",
+      "title": "SSL is disabled for PostgreSQL connections",
+      "issue": "Connections can be exposed to interception or credential theft when transport encryption is disabled.",
+      "solves": "Enabling SSL protects credentials and query traffic from passive network monitoring and man-in-the-middle attacks.",
+      "evidence": [
+        "ssl = off"
+      ],
+      "patch": "ALTER SYSTEM SET ssl = 'on';\n-- Configure ssl_cert_file, ssl_key_file and trusted CA files as required by your environment.\n-- Restart PostgreSQL after certificate deployment."
+    },
+    {
+      "check_id": "default_role_memberships",
+      "severity": "critical",
+      "category": "privileges",
+      "title": "Sensitive built-in PostgreSQL roles are granted to login roles",
+      "issue": "Some PostgreSQL predefined roles grant broad data access or server-level capabilities and should be assigned sparingly.",
+      "solves": "Reviewing and revoking broad predefined role memberships restores least-privilege access.",
+      "evidence": [
+        "dba_admin_role -> pg_execute_server_program: Allows launching server-side programs from SQL, which is close to shell access on the database host.",
+        "dba_admin_role -> pg_monitor: Broad monitoring access may expose internal metadata and operational details.",
+        "dba_monitoring_role -> pg_monitor: Broad monitoring access may expose internal metadata and operational details.",
+        "pgpool -> pg_monitor: Broad monitoring access may expose internal metadata and operational details.",
+        "postgres_monitor -> pg_monitor: Broad monitoring access may expose internal metadata and operational details.",
+        "user_pmm -> pg_monitor: Broad monitoring access may expose internal metadata and operational details.",
+        "bi_reporting -> pg_read_all_data: Grants blanket read access across application data.",
+        "bi_role -> pg_read_all_data: Grants blanket read access across application data.",
+        "dba_admin_role -> pg_read_all_data: Grants blanket read access across application data.",
+        "dba_monitoring_role -> pg_read_all_data: Grants blanket read access across application data.",
+        "dump_backups -> pg_read_all_data: Grants blanket read access across application data.",
+        "postgres_monitor -> pg_read_all_data: Grants blanket read access across application data.",
+        "dba_admin_role -> pg_read_server_files: Allows reading files from the database host filesystem.",
+        "dba_admin_role -> pg_signal_backend: Allows terminating or cancelling other sessions.",
+        "dba_monitoring_role -> pg_signal_backend: Allows terminating or cancelling other sessions.",
+        "dba_admin_role -> pg_write_all_data: Grants blanket write access across application data.",
+        "dba_admin_role -> pg_write_server_files: Allows writing files on the database host filesystem."
+      ],
+      "patch": "REVOKE \"pg_execute_server_program\" FROM \"dba_admin_role\";\nREVOKE \"pg_monitor\" FROM \"dba_admin_role\";\nREVOKE \"pg_monitor\" FROM \"dba_monitoring_role\";\nREVOKE \"pg_monitor\" FROM \"pgpool\";\nREVOKE \"pg_monitor\" FROM \"postgres_monitor\";\nREVOKE \"pg_monitor\" FROM \"user_pmm\";\nREVOKE \"pg_read_all_data\" FROM \"bi_reporting\";\nREVOKE \"pg_read_all_data\" FROM \"bi_role\";\nREVOKE \"pg_read_all_data\" FROM \"dba_admin_role\";\nREVOKE \"pg_read_all_data\" FROM \"dba_monitoring_role\";\nREVOKE \"pg_read_all_data\" FROM \"dump_backups\";\nREVOKE \"pg_read_all_data\" FROM \"postgres_monitor\";\nREVOKE \"pg_read_server_files\" FROM \"dba_admin_role\";\nREVOKE \"pg_signal_backend\" FROM \"dba_admin_role\";\nREVOKE \"pg_signal_backend\" FROM \"dba_monitoring_role\";\nREVOKE \"pg_write_all_data\" FROM \"dba_admin_role\";\nREVOKE \"pg_write_server_files\" FROM \"dba_admin_role\";"
+    },
+    {
+      "check_id": "superuser_accounts",
+      "severity": "high",
+      "category": "privileges",
+      "title": "Multiple login-enabled superuser accounts detected",
+      "issue": "Login roles with SUPERUSER bypass nearly all database access controls and magnify credential compromise impact.",
+      "solves": "Reducing superuser exposure limits lateral movement and lowers the blast radius of stolen credentials.",
+      "evidence": [
+        "postgres (createdb=True, createrole=True, replication=True)",
+        "repmgr (createdb=True, createrole=True, replication=False)"
+      ],
+      "patch": "ALTER ROLE \"repmgr\" NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;"
+    },
+    {
+      "check_id": "public_table_grants",
+      "severity": "high",
+      "category": "privileges",
+      "title": "PUBLIC has direct table privileges",
+      "issue": "Table privileges granted to PUBLIC expose application data to every login role in the cluster.",
+      "solves": "Revoking PUBLIC table privileges reduces unintended data access and enforces role-specific authorization.",
+      "evidence": [
+        "public.pg_stat_monitor: PUBLIC privileges = SELECT",
+        "public.pg_stat_statements: PUBLIC privileges = SELECT",
+        "public.pg_stat_statements_info: PUBLIC privileges = SELECT"
+      ],
+      "patch": "REVOKE ALL ON TABLE \"public\".\"pg_stat_monitor\" FROM PUBLIC;\nREVOKE ALL ON TABLE \"public\".\"pg_stat_statements\" FROM PUBLIC;\nREVOKE ALL ON TABLE \"public\".\"pg_stat_statements_info\" FROM PUBLIC;"
+    },
+    {
+      "check_id": "security_definer_search_path",
+      "severity": "high",
+      "category": "code_execution",
+      "title": "SECURITY DEFINER functions do not pin a safe search_path",
+      "issue": "SECURITY DEFINER functions that rely on an uncontrolled search_path can execute attacker-supplied objects with the function owner's privileges.",
+      "solves": "Setting an explicit trusted search_path prevents function hijacking through object shadowing.",
+      "evidence": [
+        "public.dblink_connect_u(text) owned by postgres",
+        "public.dblink_connect_u(text, text) owned by postgres"
+      ],
+      "patch": "ALTER FUNCTION \"public\".\"dblink_connect_u\"(text) SET search_path = pg_catalog, \"public\";\nALTER FUNCTION \"public\".\"dblink_connect_u\"(text, text) SET search_path = pg_catalog, \"public\";"
+    },
+    {
+      "check_id": "replication_roles",
+      "severity": "medium",
+      "category": "privileges",
+      "title": "Login-enabled replication roles exist",
+      "issue": "Replication roles can access WAL streaming and should remain tightly restricted to dedicated infrastructure identities.",
+      "solves": "Reducing or isolating replication roles limits exposure of replication channels and backup data flows.",
+      "evidence": [
+        "bi_superset",
+        "dump_backups",
+        "postgres",
+        "postgres_monitor",
+        "streaming_barman"
+      ],
+      "patch": "ALTER ROLE \"bi_superset\" NOREPLICATION;\nALTER ROLE \"dump_backups\" NOREPLICATION;\nALTER ROLE \"postgres\" NOREPLICATION;\nALTER ROLE \"postgres_monitor\" NOREPLICATION;\nALTER ROLE \"streaming_barman\" NOREPLICATION;\n-- If replication is required, keep a dedicated role and restrict its pg_hba.conf source addresses."
+    },
+    {
+      "check_id": "risky_extensions",
+      "severity": "medium",
+      "category": "surface_area",
+      "title": "Risky extensions are installed",
+      "issue": "Some installed extensions expand database capabilities in ways that can increase the attack surface or bypass normal controls.",
+      "solves": "Removing unused high-risk extensions reduces exposed functionality and narrows privileged execution paths.",
+      "evidence": [
+        "public.dblink 1.2: Allows ad-hoc outbound connections that can bypass application-level access controls.",
+        "public.postgres_fdw 1.1: Introduces cross-database trust paths that should be tightly controlled."
+      ],
+      "patch": "-- Drop only after confirming dependency impact.\nDROP EXTENSION IF EXISTS \"dblink\" CASCADE;\n-- Drop only after confirming dependency impact.\nDROP EXTENSION IF EXISTS \"postgres_fdw\" CASCADE;"
+    },
+    {
+      "check_id": "audit_extension",
+      "severity": "medium",
+      "category": "audit",
+      "title": "pgaudit is not fully enabled",
+      "issue": "Without pgaudit, privileged changes and statement-level auditing are harder to trace consistently.",
+      "solves": "Enabling pgaudit improves visibility into sensitive SQL activity and supports forensic review.",
+      "evidence": [
+        "shared_preload_libraries = pg_stat_statements,repmgr,passwordcheck_cracklib,passwordcheck,pg_stat_monitor,pgaudit",
+        "pgaudit extension installed = False"
+      ],
+      "patch": "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements,repmgr,passwordcheck_cracklib,passwordcheck,pg_stat_monitor,pgaudit';\n-- Restart PostgreSQL after changing shared_preload_libraries.\nCREATE EXTENSION IF NOT EXISTS pgaudit;"
+    },
+    {
+      "check_id": "connection_audit",
+      "severity": "low",
+      "category": "audit",
+      "title": "Connection-level audit logging is incomplete",
+      "issue": "Connection and disconnection events are useful for tracing account usage and incident timelines.",
+      "solves": "Turning on connection lifecycle logs improves accountability and helps reconstruct suspicious access patterns.",
+      "evidence": [
+        "log_connections = off",
+        "log_disconnections = off",
+        "log_line_prefix = time=%m user=%u db=%d [%p] app=%a host=%r sid=%c sess=%s sesstrt=%s "
+      ],
+      "patch": "ALTER SYSTEM SET log_connections = 'on';\nALTER SYSTEM SET log_disconnections = 'on';\nSELECT pg_reload_conf();"
+    }
+  ],
+  "official_vulnerabilities": [
+    {
+      "cve": "CVE-2026-2004",
+      "title": "PostgreSQL intarray missing validation of type of input to selectivity estimator executes arbitrary code",
+      "description": "Missing validation of type of input in PostgreSQL intarray extension selectivity estimator function allows an object creator to execute arbitrary code as the operating system user running the database. Versions before PostgreSQL 18.2, 17.8, 16.12, 15.16, and 14.21 are affected. The PostgreSQL project thanks Daniel Firer, as part of zeroday.cloud, for reporting this problem.",
+      "component": "contrib module",
+      "cvss_score": 8.8,
+      "affected_major": "17",
+      "fixed_in": "17.8",
+      "fix_published": "2026-02-12",
+      "current_version": "17.6",
+      "latest_minor": "17.9",
+      "mitigation_plan": "Upgrade PostgreSQL from 17.6 to 17.8 or newer and review whether the affected contrib module is installed. Current official branch minor is 17.9, so upgrading straight to 17.9 is the safer target.",
+      "exposure_notes": [
+        "Extension 'intarray' is not installed in this database; direct exposure is lower unless it is installed in another database on the same server."
+      ],
+      "cve_url": "https://www.postgresql.org/support/security/CVE-2026-2004/",
+      "docs_url": "https://www.postgresql.org/docs/release/17.8/"
+    },
+    {
+      "cve": "CVE-2026-2005",
+      "title": "PostgreSQL pgcrypto heap buffer overflow executes arbitrary code",
+      "description": "Heap buffer overflow in PostgreSQL pgcrypto allows a ciphertext provider to execute arbitrary code as the operating system user running the database. Versions before PostgreSQL 18.2, 17.8, 16.12, 15.16, and 14.21 are affected. The PostgreSQL project thanks Team Xint Code, as part of zeroday.cloud, for reporting this problem.",
+      "component": "contrib module",
+      "cvss_score": 8.8,
+      "affected_major": "17",
+      "fixed_in": "17.8",
+      "fix_published": "2026-02-12",
+      "current_version": "17.6",
+      "latest_minor": "17.9",
+      "mitigation_plan": "Upgrade PostgreSQL from 17.6 to 17.8 or newer and review whether the affected contrib module is installed. Current official branch minor is 17.9, so upgrading straight to 17.9 is the safer target.",
+      "exposure_notes": [
+        "Extension 'pgcrypto' is not installed in this database; direct exposure is lower unless it is installed in another database on the same server."
+      ],
+      "cve_url": "https://www.postgresql.org/support/security/CVE-2026-2005/",
+      "docs_url": "https://www.postgresql.org/docs/release/17.8/"
+    },
+    {
+      "cve": "CVE-2026-2006",
+      "title": "PostgreSQL missing validation of multibyte character length executes arbitrary code",
+      "description": "Missing validation of multibyte character length in PostgreSQL text manipulation allows a database user to issue crafted queries that achieve a buffer overrun. That suffices to execute arbitrary code as the operating system user running the database. Versions before PostgreSQL 18.2, 17.8, 16.12, 15.16, and 14.21 are affected. The PostgreSQL project thanks Paul Gerste and Moritz Sanft, as part of zeroday.cloud, for reporting this problem.",
+      "component": "core server",
+      "cvss_score": 8.8,
+      "affected_major": "17",
+      "fixed_in": "17.8",
+      "fix_published": "2026-02-12",
+      "current_version": "17.6",
+      "latest_minor": "17.9",
+      "mitigation_plan": "Upgrade PostgreSQL from 17.6 to 17.8 or newer. Current official branch minor is 17.9, so upgrade directly to 17.9 to pick up all later fixes.",
+      "exposure_notes": [
+        "This issue applies to the PostgreSQL branch version detected from the database server."
+      ],
+      "cve_url": "https://www.postgresql.org/support/security/CVE-2026-2006/",
+      "docs_url": "https://www.postgresql.org/docs/release/17.8/"
+    },
+    {
+      "cve": "CVE-2025-12818",
+      "title": "PostgreSQL libpq undersizes allocations, via integer wraparound",
+      "description": "Integer wraparound in multiple PostgreSQL libpq client library functions allows an application input provider or network peer to cause libpq to undersize an allocation and write out-of-bounds by hundreds of megabytes. This results in a segmentation fault for the application using libpq. Versions before PostgreSQL 18.1, 17.7, 16.11, 15.15, 14.20, and 13.23 are affected. The PostgreSQL project thanks Aleksey Solovev (Positive Technologies) for reporting this problem.",
+      "component": "client",
+      "cvss_score": 5.9,
+      "affected_major": "17",
+      "fixed_in": "17.7",
+      "fix_published": "2025-11-13",
+      "current_version": "17.6",
+      "latest_minor": "17.9",
+      "mitigation_plan": "Upgrade PostgreSQL client binaries and libraries from 17.6 to 17.7 or newer. Current official branch minor is 17.9, so standardize on 17.9 if possible. Pay special attention to pg_dump, pg_restore, pg_dumpall, libpq, and any application hosts that ship PostgreSQL client packages.",
+      "exposure_notes": [
+        "This issue affects PostgreSQL client software. The server version alone cannot prove whether every backup host or application host is using the vulnerable client build."
+      ],
+      "cve_url": "https://www.postgresql.org/support/security/CVE-2025-12818/",
+      "docs_url": "https://www.postgresql.org/docs/release/17.7/"
+    },
+    {
+      "cve": "CVE-2026-2003",
+      "title": "PostgreSQL oidvector discloses a few bytes of memory",
+      "description": "Improper validation of type oidvector in PostgreSQL allows a database user to disclose a few bytes of server memory. We have not ruled out viability of attacks that arrange for presence of confidential information in disclosed bytes, but they seem unlikely. Versions before PostgreSQL 18.2, 17.8, 16.12, 15.16, and 14.21 are affected. The PostgreSQL project thanks Altan Birler for reporting this problem.",
+      "component": "core server",
+      "cvss_score": 4.3,
+      "affected_major": "17",
+      "fixed_in": "17.8",
+      "fix_published": "2026-02-12",
+      "current_version": "17.6",
+      "latest_minor": "17.9",
+      "mitigation_plan": "Upgrade PostgreSQL from 17.6 to 17.8 or newer. Current official branch minor is 17.9, so upgrade directly to 17.9 to pick up all later fixes.",
+      "exposure_notes": [
+        "This issue applies to the PostgreSQL branch version detected from the database server."
+      ],
+      "cve_url": "https://www.postgresql.org/support/security/CVE-2026-2003/",
+      "docs_url": "https://www.postgresql.org/docs/release/17.8/"
+    },
+    {
+      "cve": "CVE-2025-12817",
+      "title": "PostgreSQL CREATE STATISTICS does not check for schema CREATE privilege",
+      "description": "Missing authorization in PostgreSQL CREATE STATISTICS command allows a table owner to achieve denial of service against other CREATE STATISTICS users by creating in any schema. A later CREATE STATISTICS for the same name, from a user having the CREATE privilege, would then fail. Versions before PostgreSQL 18.1, 17.7, 16.11, 15.15, 14.20, and 13.23 are affected. The PostgreSQL project thanks Jelte Fennema-Nio for reporting this problem.",
+      "component": "core server",
+      "cvss_score": 3.1,
+      "affected_major": "17",
+      "fixed_in": "17.7",
+      "fix_published": "2025-11-13",
+      "current_version": "17.6",
+      "latest_minor": "17.9",
+      "mitigation_plan": "Upgrade PostgreSQL from 17.6 to 17.7 or newer. Current official branch minor is 17.9, so upgrade directly to 17.9 to pick up all later fixes.",
+      "exposure_notes": [
+        "This issue applies to the PostgreSQL branch version detected from the database server."
+      ],
+      "cve_url": "https://www.postgresql.org/support/security/CVE-2025-12817/",
+      "docs_url": "https://www.postgresql.org/docs/release/17.7/"
+    }
+  ],
+  "passed_checks": [
+    "password_encryption",
+    "pg_hba",
+    "public_schema",
+    "public_database_create"
+  ],
+  "skipped_checks": []
+}

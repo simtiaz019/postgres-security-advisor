@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dummy PostgreSQL Security Advisor Report</title>
+    <style>
+        :root {
+            --bg: #f5f7fb;
+            --panel: #ffffff;
+            --text: #132238;
+            --muted: #58708a;
+            --border: #d8e1eb;
+            --critical: #8f1f1f;
+            --high: #b44a12;
+            --medium: #a27600;
+            --low: #21618c;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background: linear-gradient(180deg, #eef4fa 0%, var(--bg) 35%, #eef2f7 100%);
+            color: var(--text);
+        }
+        .container { width: min(1200px, calc(100% - 32px)); margin: 24px auto 48px; }
+        .hero {
+            background: radial-gradient(circle at top right, #e2f0fb, #ffffff 55%);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 18px 45px rgba(19, 34, 56, 0.08);
+        }
+        .grid, .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+        }
+        .card, .summary-card, .finding-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+        }
+        .label, .meta { color: var(--muted); font-size: 0.92rem; }
+        .value { font-size: 1.05rem; font-weight: 600; margin-top: 6px; }
+        .summary-value { font-size: 2rem; font-weight: 700; margin-top: 10px; }
+        .summary-card.critical { border-left: 8px solid var(--critical); }
+        .summary-card.high { border-left: 8px solid var(--high); }
+        .summary-card.medium { border-left: 8px solid var(--medium); }
+        .summary-card.low { border-left: 8px solid var(--low); }
+        .section { margin-top: 24px; }
+        .finding-list { display: grid; gap: 18px; }
+        .finding-card { box-shadow: 0 10px 28px rgba(19, 34, 56, 0.06); }
+        .finding-header { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }
+        .badge {
+            display: inline-block;
+            min-width: 96px;
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 8px 10px;
+            border-radius: 999px;
+            color: #fff;
+        }
+        .badge.critical { background: var(--critical); }
+        .badge.high { background: var(--high); }
+        .badge.medium { background: var(--medium); }
+        .badge.low { background: var(--low); }
+        .block {
+            background: #f8fbfe;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-top: 14px;
+        }
+        ul { margin: 8px 0 0 20px; padding: 0; }
+        pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: #0e1f30;
+            color: #f1f6fb;
+            padding: 14px;
+            border-radius: 12px;
+            overflow-x: auto;
+            margin: 8px 0 0;
+        }
+        a { color: #0f5f8c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <section class="hero">
+            <h1>Dummy PostgreSQL Security Advisor Report</h1>
+            <p>This is a sample report that shows the kind of output users will receive from the advisor script.</p>
+            <div class="grid">
+                <div class="card"><div class="label">Database</div><div class="value">appsdb</div></div>
+                <div class="card"><div class="label">Current User</div><div class="value">postgres</div></div>
+                <div class="card"><div class="label">Server Version</div><div class="value">PostgreSQL 17.6</div></div>
+                <div class="card"><div class="label">Generated At</div><div class="value">2026-04-06T15:00:00</div></div>
+                <div class="card"><div class="label">Connection Source</div><div class="value">config:appsdb</div></div>
+                <div class="card"><div class="label">HBA File</div><div class="value">/var/lib/pgsql/data/pg_hba.conf</div></div>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>Severity Summary</h2>
+            <div class="summary-grid">
+                <div class="summary-card critical"><div class="label">Critical</div><div class="summary-value">1</div></div>
+                <div class="summary-card high"><div class="label">High</div><div class="summary-value">3</div></div>
+                <div class="summary-card medium"><div class="label">Medium</div><div class="summary-value">2</div></div>
+                <div class="summary-card low"><div class="label">Low</div><div class="summary-value">1</div></div>
+                <div class="summary-card low"><div class="label">Major CVEs</div><div class="summary-value">2</div></div>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>Local Security Findings</h2>
+            <div class="finding-list">
+                <section class="finding-card">
+                    <div class="finding-header">
+                        <span class="badge critical">CRITICAL</span>
+                        <div>
+                            <h3>Trust authentication is enabled in pg_hba.conf</h3>
+                            <p class="meta">authentication | hba_trust</p>
+                        </div>
+                    </div>
+                    <p><strong>Issue:</strong> Some remote clients can connect without password verification.</p>
+                    <p><strong>Patch Benefit:</strong> Replacing trust with SCRAM-backed authentication restores login verification.</p>
+                    <div class="block">
+                        <h4>Evidence</h4>
+                        <ul>
+                            <li>line 82: type=host, db=all, users=all, address=10.0.0.0/8, auth=trust</li>
+                        </ul>
+                    </div>
+                    <div class="block">
+                        <h4>Recommended Patch</h4>
+                        <pre>Replace trust rules with hostssl + scram-sha-256.
+Example: hostssl all all 10.0.0.0/8 scram-sha-256
+SELECT pg_reload_conf();</pre>
+                    </div>
+                </section>
+
+                <section class="finding-card">
+                    <div class="finding-header">
+                        <span class="badge high">HIGH</span>
+                        <div>
+                            <h3>PUBLIC can create objects in one or more schemas</h3>
+                            <p class="meta">privileges | public_schema_create</p>
+                        </div>
+                    </div>
+                    <p><strong>Issue:</strong> Any login role can create objects in a shared schema.</p>
+                    <p><strong>Patch Benefit:</strong> This blocks search_path abuse and object planting by low-privilege users.</p>
+                    <div class="block">
+                        <h4>Evidence</h4>
+                        <ul>
+                            <li>public: PUBLIC privileges = CREATE, USAGE</li>
+                        </ul>
+                    </div>
+                    <div class="block">
+                        <h4>Recommended Patch</h4>
+                        <pre>REVOKE CREATE ON SCHEMA "public" FROM PUBLIC;</pre>
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>Official PostgreSQL Vulnerabilities For The Detected Version</h2>
+            <div class="finding-list">
+                <section class="finding-card">
+                    <div class="finding-header">
+                        <span class="badge high">CVE-2026-2006</span>
+                        <div>
+                            <h3>Illustrative major PostgreSQL issue affecting branch 17</h3>
+                            <p class="meta">Component: core server | CVSS: 8.1 | Affects: 17.6 | Fixed in: 17.9</p>
+                        </div>
+                    </div>
+                    <p>This dummy entry shows how the report presents official PostgreSQL CVE information for the detected version.</p>
+                    <div class="block">
+                        <h4>Version Impact</h4>
+                        <ul>
+                            <li>Detected database version: 17.6</li>
+                            <li>Affected branch: PostgreSQL 17 until 17.9</li>
+                            <li>Fix published: 2026-02-26</li>
+                            <li>Latest official branch minor: 17.9</li>
+                        </ul>
+                    </div>
+                    <div class="block">
+                        <h4>Mitigation Plan</h4>
+                        <p>Upgrade PostgreSQL from 17.6 to 17.9 or newer. Schedule the upgrade in a controlled maintenance window and validate application compatibility after patching.</p>
+                        <ul>
+                            <li>This issue applies to the PostgreSQL branch version detected from the database server.</li>
+                        </ul>
+                    </div>
+                    <div class="block">
+                        <h4>Official Links</h4>
+                        <ul>
+                            <li><a href="https://www.postgresql.org/support/security/CVE-2026-2006/" target="_blank" rel="noreferrer">https://www.postgresql.org/support/security/CVE-2026-2006/</a></li>
+                            <li><a href="https://www.postgresql.org/docs/release/17.9/" target="_blank" rel="noreferrer">https://www.postgresql.org/docs/release/17.9/</a></li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="card">
+                <h2>Checks Without Findings</h2>
+                <ul>
+                    <li>password_encryption</li>
+                    <li>replication_roles</li>
+                    <li>default_role_memberships</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="card">
+                <h2>Skipped Checks</h2>
+                <ul>
+                    <li>official_vulnerabilities: web lookup temporarily unavailable</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

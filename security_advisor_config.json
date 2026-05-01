@@ -1,0 +1,25 @@
+{
+  "settings": {
+    "postgresql_security_base": "https://www.postgresql.org/support/security",
+    "postgresql_versioning_url": "https://www.postgresql.org/support/versioning/",
+    "http_user_agent": "pbftl-postgres-security-advisor/1.0"
+  },
+  "databases": {
+    "datalake": {
+      "host": "161.248.246.182",
+      "port": 5432,
+      "database": "geo_data_db",
+      "schema": "public",
+      "username": "dba_shariar_2025020",
+      "password": "Zbang@987_big#"
+    },
+    "appsdb": {
+      "host": "172.23.4.20",
+      "port": 9999,
+      "database": "postgres",
+      "schema": "public",
+      "username": "postgres",
+      "password": "Tiger#4321"
+    }
+  }
+}
